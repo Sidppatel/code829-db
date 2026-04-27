@@ -15,14 +15,13 @@ namespace db.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql("CREATE SCHEMA IF NOT EXISTS extensions;");
-            migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;");
+            migrationBuilder.Sql(MigrationSqlLoader.Load("AddPgcryptoExtension.Up.sql"));
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql("DROP EXTENSION IF EXISTS pgcrypto;");
+            migrationBuilder.Sql(MigrationSqlLoader.Load("AddPgcryptoExtension.Down.sql"));
         }
     }
 }
