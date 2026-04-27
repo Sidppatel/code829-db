@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Db/Db.csproj" />
+  <Project Path="src/MigrationRunner/MigrationRunner.csproj" />
+  <Project Path="src/SchemaSnapshot/SchemaSnapshot.csproj" />
+  <Project Path="tests/SchemaTests/SchemaTests.csproj" />
+</Solution>

@@ -1,0 +1,65 @@
+# .NET Build
+**/bin/
+**/obj/
+**/artifacts/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.sln.docstates
+*.rsuser
+*.userosscache
+
+# .NET Test & Coverage
+TestResults/
+**/TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage/
+
+# Environment & local-only config
+**/.env
+**/.env.*
+!**/.env.example
+appsettings.*.local.json
+secrets.json
+.infisical.json
+
+# IDE
+.vs/
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.DotSettings.user
+_ReSharper*/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Logs
+*.log
+*.log.*
+
+# NuGet
+*.nupkg
+*.snupkg
+**/packages/
+.nuget/
+
+# Snapshots emitted by SchemaSnapshot
+schema-snapshot*.json
+
+# Scratch
+scratch/
+*.tmp
+*.bak
+*.old
