@@ -1732,6 +1732,10 @@ namespace db.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("GoogleSubject")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<bool>("HasCompletedOnboarding")
                         .HasColumnType("boolean");
 
@@ -1773,6 +1777,11 @@ namespace db.Migrations
 
                     b.HasIndex("EmailHash")
                         .IsUnique();
+
+                    b.HasIndex("GoogleSubject")
+                        .IsUnique()
+                        .HasDatabaseName("IX_users_GoogleSubject")
+                        .HasFilter("\"GoogleSubject\" IS NOT NULL");
 
                     b.HasIndex("ImageId");
 
