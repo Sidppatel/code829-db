@@ -18,6 +18,14 @@
     </PackageReference>
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.11.0" />
     <PackageReference Include="Npgsql" Version="10.0.2" />
+    <!--
+      Db.csproj pulls EF.Relational only transitively (via Npgsql.EntityFrameworkCore.PostgreSQL),
+      and the EF.Design PrivateAssets=all in Db.csproj blocks runtime copy of design-time deps.
+      SchemaParityTests calls Database.MigrateAsync() which needs Relational at runtime — pin
+      it here directly so it lands in the test bin.
+    -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.7" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
   </ItemGroup>
 
   <ItemGroup>
