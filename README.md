@@ -1,6 +1,6 @@
 # code829-db
 
-Schema and migrations for the EventPlatform Postgres database. Standalone — does not share code with the backend. Backend talks to the resulting database via `DATABASE_URL` env var only.
+Schema and migrations for the EventPlatform Postgres database. Standalone — does not share code with the backend. Backend talks to the resulting database via `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_NAME` / `DB_PASSWORD` component env vars (no URL form). The standalone tools in this repo (`MigrationRunner`, `SchemaSnapshot`, design-time EF tooling) take the connection in URL form for convenience — see "Connection inputs" below.
 
 ## Layout
 
@@ -39,9 +39,19 @@ dotnet ef migrations add <Name> --project src/Db --startup-project src/Migration
 dotnet test tests/SchemaTests
 ```
 
-## DATABASE_URL formats accepted
+## Connection inputs
+
+The standalone tools in this repo take the connection in URL form via
+`MIGRATION_DATABASE_URL` (used by `MigrationRunner`) or `DATABASE_URL`
+(`DesignTimeDbContextFactory` for `dotnet ef` tooling).
 
 - ADO.NET keyword form: `Host=...;Port=...;Database=...;Username=...;Password=...`
 - URL form: `postgres://user:pass@host:port/db` or `postgresql://...`
 
-`DesignTimeDbContextFactory` parses both.
+`DesignTimeDbContextFactory` parses both. The url string is built from
+component env vars (`DB_HOST` / `DB_PORT_SESSION` / `DB_USER` / `DB_NAME` /
+`DB_PASSWORD`) inside `.github/workflows/migrate.yml` — the components are
+the canonical source of truth; the URL only ever exists in-process.
+
+The sibling **code829-backend** never reads a URL anywhere; it builds its
+Npgsql connection string from `DB_*` components at boot.

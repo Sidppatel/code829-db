@@ -1,8 +1,10 @@
 # Standalone image that runs MigrationRunner against MIGRATION_DATABASE_URL
-# (or DATABASE_URL fallback). Used two ways:
-#  1. Pulled in by code829-backend's multi-stage build to embed MigrationRunner
-#     into the backend runtime image (auto-migrate on api boot).
-#  2. Run directly: `docker run --rm -e DATABASE_URL=... ghcr.io/sidppatel/code829-db:latest`
+# (or DATABASE_URL fallback — both URL forms accepted by MigrationRunner only).
+# code829-backend never embeds this image; backend reads DB_* components and
+# verifies __EFMigrationsHistory at boot. Production migrations run via
+# .github/workflows/migrate.yml in this repo, which builds the URL string from
+# the DB_HOST / DB_PORT_SESSION / DB_USER / DB_NAME / DB_PASSWORD components
+# stored on the production GitHub Environment.
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
