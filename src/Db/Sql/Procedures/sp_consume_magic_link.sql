@@ -16,11 +16,11 @@ BEGIN
         RETURN;
     END IF;
 
-    UPDATE users
+    UPDATE users AS u
     SET "EmailVerified" = true,
-        "EmailVerifiedAt" = COALESCE("EmailVerifiedAt", now()),
+        "EmailVerifiedAt" = COALESCE(u."EmailVerifiedAt", now()),
         "UpdatedAt" = now()
-    WHERE "Email" = v_email AND "EmailVerified" = false;
+    WHERE u."Email" = v_email AND u."EmailVerified" = false;
 
     RETURN QUERY
     SELECT t."Id", t."Email"::text, t."ExpiresAt"
