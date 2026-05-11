@@ -74,7 +74,9 @@ BEGIN
         ps.revenue                                      AS "RevenueCents",
         (CASE
             WHEN e."LayoutMode"::text = 'Open' AND ettp.min_price IS NOT NULL
-                THEN ettp.min_price::bigint * COALESCE(e."MaxCapacity", ts.total_capacity)::bigint
+                THEN ettp.capped_revenue
+                     + GREATEST(COALESCE(e."MaxCapacity", ts.total_capacity) - ettp.capped_seats, 0)::bigint
+                       * ettp.min_price::bigint
             ELSE ts.total_price::bigint
         END)::bigint                                    AS "PotentialRevenueCents",
         COALESCE(e."MaxCapacity", ts.total_capacity)    AS "TotalCapacity",
@@ -103,7 +105,10 @@ BEGIN
         WHERE t."EventId" = e."Id" AND t."IsActive" = true
     ) ts
     LEFT JOIN LATERAL (
-        SELECT MIN(ett."PriceCents") AS min_price
+        SELECT
+            MIN(ett."PriceCents")                                                                      AS min_price,
+            COALESCE(SUM(COALESCE(ett."MaxQuantity", 0)::bigint * ett."PriceCents"::bigint), 0)::bigint AS capped_revenue,
+            COALESCE(SUM(COALESCE(ett."MaxQuantity", 0)), 0)::int                                      AS capped_seats
         FROM event_ticket_types ett
         WHERE ett."EventId" = e."Id" AND ett."IsActive" = true
     ) ettp ON true
