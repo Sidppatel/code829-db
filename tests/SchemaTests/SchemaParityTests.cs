@@ -4,30 +4,19 @@ using Testcontainers.PostgreSql;
 
 namespace EventPlatform.SchemaTests;
 
-/// <summary>
-/// Sanity test: every migration in src/Db/Migrations applies cleanly against
-/// an ephemeral Postgres 16 container and ends with __EFMigrationsHistory
-/// non-empty + zero pending. Catches malformed Up/Down bodies, missing SQL
-/// resources, and ordering bugs before they hit prod.
-///
-/// (The previous "schema parity vs backend" test is obsolete — schema
-/// authority is now single-sourced in this repo, so there is nothing to
-/// compare against.)
-/// </summary>
 public class SchemaParityTests : IAsyncLifetime
 {
     private PostgreSqlContainer _pg = null!;
 
     public async ValueTask InitializeAsync()
     {
-        _pg = new PostgreSqlBuilder()
-            .WithImage("postgres:16")
+        _pg = new PostgreSqlBuilder("postgres:16")
             .WithDatabase("ep")
             .WithUsername("ep")
             .WithPassword("ep")
             .Build();
 
-        await _pg.StartAsync();
+        await _pg.StartAsync(TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync()
@@ -38,17 +27,18 @@ public class SchemaParityTests : IAsyncLifetime
     [Fact]
     public async Task Migrations_apply_cleanly_against_ephemeral_postgres()
     {
+        var ct = TestContext.Current.CancellationToken;
         var opts = new DbContextOptionsBuilder<EventPlatformDbContext>()
             .UseNpgsql(_pg.GetConnectionString())
             .Options;
 
         await using var ctx = new EventPlatformDbContext(opts);
-        await ctx.Database.MigrateAsync();
+        await ctx.Database.MigrateAsync(ct);
 
-        var pending = await ctx.Database.GetPendingMigrationsAsync();
+        var pending = await ctx.Database.GetPendingMigrationsAsync(ct);
         Assert.Empty(pending);
 
-        var applied = await ctx.Database.GetAppliedMigrationsAsync();
+        var applied = await ctx.Database.GetAppliedMigrationsAsync(ct);
         Assert.NotEmpty(applied);
     }
 }
