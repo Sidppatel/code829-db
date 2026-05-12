@@ -48,7 +48,8 @@ SELECT
     ts.min_price::int AS "MinTablePriceCents",
     ettp.min_price::int AS "MinTicketTypePriceCents",
     ts.min_total_price::int AS "DisplayMinTablePriceCents",
-    ettp.min_total_price::int AS "DisplayMinTicketTypePriceCents"
+    ettp.min_total_price::int AS "DisplayMinTicketTypePriceCents",
+    COALESCE(perf.performers, '[]'::jsonb) AS "Performers"
 FROM events e
 JOIN venues v ON e."VenueId" = v."Id"
 LEFT JOIN addresses a ON v."AddressId" = a."Id"
@@ -79,4 +80,21 @@ LEFT JOIN LATERAL (
     FROM tables t
     JOIN event_tables et ON t."EventTableId" = et."Id"
     WHERE t."EventId" = e."Id" AND t."IsActive" = true
-) table_cap ON true;
+) table_cap ON true
+LEFT JOIN LATERAL (
+    SELECT jsonb_agg(
+        jsonb_build_object(
+            'eventId', e."Id",
+            'performerId', p."Id",
+            'name', p."Name",
+            'slug', p."Slug",
+            'primaryImagePath', p."PrimaryImagePath",
+            'sortOrder', ep."SortOrder",
+            'effectiveMeta', fn_merge_performer_meta(p."Meta", ep."EventMeta")
+        )
+        ORDER BY ep."SortOrder", p."Name"
+    ) AS performers
+    FROM event_performers ep
+    JOIN performers p ON p."Id" = ep."PerformerId"
+    WHERE ep."EventId" = e."Id"
+) perf ON true;

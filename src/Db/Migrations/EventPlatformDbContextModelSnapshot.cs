@@ -631,6 +631,39 @@ namespace db.Migrations
                     b.ToTable("event_images", (string)null);
                 });
 
+            modelBuilder.Entity("Db.Entities.EventPerformer", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PerformerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("EventMeta")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("EventId", "PerformerId");
+
+                    b.HasIndex("PerformerId");
+
+                    b.HasIndex("EventId", "SortOrder");
+
+                    b.ToTable("event_performers", (string)null);
+                });
+
             modelBuilder.Entity("Db.Entities.EventTable", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1094,6 +1127,53 @@ namespace db.Migrations
                         .HasFilter("\"StripeConnectedAccountId\" IS NOT NULL");
 
                     b.ToTable("organizations", (string)null);
+                });
+
+            modelBuilder.Entity("Db.Entities.Performer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Meta")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PrimaryImagePath")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("performers", (string)null);
                 });
 
             modelBuilder.Entity("Db.Entities.PlatformImage", b =>
@@ -2635,6 +2715,10 @@ namespace db.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Performers")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
                     b.Property<int?>("PricePerPersonCents")
                         .HasColumnType("integer");
 
@@ -2884,6 +2968,45 @@ namespace db.Migrations
                     b.ToTable((string)null);
 
                     b.ToView("v_organizations", (string)null);
+                });
+
+            modelBuilder.Entity("Db.Entities.Views.PerformerView", b =>
+                {
+                    b.Property<Guid>("PerformerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EventCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Meta")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimaryImagePath")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UpcomingEventCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("PerformerId");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("v_performers", (string)null);
                 });
 
             modelBuilder.Entity("Db.Entities.Views.PlatformImageView", b =>
@@ -3730,6 +3853,25 @@ namespace db.Migrations
                     b.Navigation("Event");
 
                     b.Navigation("Image");
+                });
+
+            modelBuilder.Entity("Db.Entities.EventPerformer", b =>
+                {
+                    b.HasOne("Db.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Db.Entities.Performer", "Performer")
+                        .WithMany()
+                        .HasForeignKey("PerformerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("Performer");
                 });
 
             modelBuilder.Entity("Db.Entities.EventTable", b =>
