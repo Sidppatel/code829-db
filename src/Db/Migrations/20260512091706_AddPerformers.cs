@@ -75,9 +75,7 @@ namespace db.Migrations
                 unique: true);
 
             migrationBuilder.Sql("DROP FUNCTION IF EXISTS sp_events_by_performer(uuid, text, int, int);");
-            migrationBuilder.Sql(MigrationSqlLoader.Load("fn_merge_performer_meta.sql"));
-            MigrationSqlLoader.LoadAll(migrationBuilder, "Sql.Views");
-            MigrationSqlLoader.LoadAll(migrationBuilder, "Sql.Procedures");
+            MigrationSqlLoader.LoadAll(migrationBuilder, "Sql.Performers");
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)
@@ -90,6 +88,7 @@ namespace db.Migrations
             migrationBuilder.Sql("DROP FUNCTION IF EXISTS sp_update_performer(uuid, text, text, text, jsonb);");
             migrationBuilder.Sql("DROP FUNCTION IF EXISTS sp_create_performer(text, text, text, jsonb);");
             migrationBuilder.Sql("DROP VIEW IF EXISTS v_performers;");
+            migrationBuilder.Sql(MigrationSqlLoader.Load("v_events.sql"));
             migrationBuilder.Sql("DROP FUNCTION IF EXISTS fn_merge_performer_meta(jsonb, jsonb);");
 
             migrationBuilder.DropTable(name: "event_performers");
