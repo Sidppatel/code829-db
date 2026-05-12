@@ -140,8 +140,14 @@ jobs:
           git commit -m "chore: bump EXPECTED_MIGRATION_ID to ${LATEST}"
           git push -u --force-with-lease origin "$BRANCH"
 
-          if gh pr view "$BRANCH" --repo Sidppatel/code829-backend >/dev/null 2>&1; then
-            echo "PR for $BRANCH already exists — push updated it."
+          EXISTING=$(gh pr list \
+            --repo Sidppatel/code829-backend \
+            --head "$BRANCH" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            echo "PR #${EXISTING} for $BRANCH already exists — push updated it."
           else
             gh pr create \
               --repo Sidppatel/code829-backend \
