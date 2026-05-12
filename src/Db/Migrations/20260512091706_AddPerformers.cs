@@ -74,6 +74,8 @@ namespace db.Migrations
                 column: "Slug",
                 unique: true);
 
+            migrationBuilder.Sql("DROP FUNCTION IF EXISTS sp_events_by_performer(uuid, text, int, int);");
+            migrationBuilder.Sql(MigrationSqlLoader.Load("fn_merge_performer_meta.sql"));
             MigrationSqlLoader.LoadAll(migrationBuilder, "Sql.Views");
             MigrationSqlLoader.LoadAll(migrationBuilder, "Sql.Procedures");
         }
