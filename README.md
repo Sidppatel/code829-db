@@ -55,3 +55,9 @@ the canonical source of truth; the URL only ever exists in-process.
 
 The sibling **code829-backend** never reads a URL anywhere; it builds its
 Npgsql connection string from `DB_*` components at boot.
+
+---
+
+## Related Repositories
+- [code829-backend](https://github.com/Sidppatel/code829-backend)
+- [code829-frontend](https://github.com/Sidppatel/code829-frontend)
