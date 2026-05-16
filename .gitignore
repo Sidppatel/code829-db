@@ -64,3 +64,13 @@ scratch/
 *.tmp
 *.bak
 *.old
+
+# Graphify analysis output (generated)
+graphify-out/
+.graphify_python
+
+# AI Assistant output & state
+.gemini/
+.antigravity/
+.claude/
+.cursor/
