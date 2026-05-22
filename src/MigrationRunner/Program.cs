@@ -103,13 +103,15 @@ static async Task BootstrapHistoryAsync(EventPlatformDbContext ctx)
 static async Task BackfillHistoryAsync(EventPlatformDbContext ctx)
 {
     var migrations = ctx.Database.GetMigrations().ToList();
-    foreach (var id in migrations)
+    var backfillMigrations = migrations.Where(id => string.Compare(id, "20260428000000", StringComparison.Ordinal) < 0).ToList();
+    
+    foreach (var id in backfillMigrations)
     {
         await ctx.Database.ExecuteSqlRawAsync(
             """INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ({0}, '10.0.7') ON CONFLICT ("MigrationId") DO NOTHING""",
             id);
     }
-    Console.WriteLine($"[migrate] history populated with {migrations.Count} migrations");
+    Console.WriteLine($"[migrate] history populated with {backfillMigrations.Count} base migrations");
 }
 
 static bool IsTransient(Exception ex)

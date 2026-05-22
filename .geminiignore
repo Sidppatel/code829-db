@@ -1,0 +1,21 @@
+# Antigravity / Gemini Ignore File
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Project specific
+backups/
+.temp/
+.tmp/
