@@ -92,7 +92,7 @@ BEGIN
             COUNT(*) FILTER (WHERE p."Status"::text = 'Pending')::int                                      AS pending_count,
             COUNT(*) FILTER (WHERE p."Status"::text = 'Cancelled')::int                                    AS cancelled_count,
             COUNT(*) FILTER (WHERE p."Status"::text = 'Refunded')::int                                     AS refunded_count,
-            COALESCE(SUM(p."TotalCents") FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn')), 0)::bigint AS revenue
+            COALESCE(SUM(p."SubtotalCents") FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn')), 0)::bigint AS revenue
         FROM purchases p
         WHERE p."EventId" = e."Id"
     ) ps

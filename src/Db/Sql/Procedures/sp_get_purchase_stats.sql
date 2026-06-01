@@ -15,7 +15,7 @@ AS $$
         COUNT(*)::int                                                                                  AS "Total",
         COUNT(*) FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn'))::int                          AS "Paid",
         COUNT(*) FILTER (WHERE p."Status"::text = 'CheckedIn')::int                                    AS "CheckedIn",
-        COALESCE(SUM(p."TotalCents") FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn')), 0)::bigint AS "Revenue"
+        COALESCE(SUM(p."SubtotalCents") FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn')), 0)::bigint AS "Revenue"
     FROM purchases p
     JOIN events e ON e."Id" = p."EventId"
     WHERE (p_business_user_ids IS NULL OR e."BusinessUserId" = ANY(p_business_user_ids))

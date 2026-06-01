@@ -6,7 +6,7 @@ SELECT
     (SELECT COUNT(*)::int FROM purchases WHERE "Status"::text = 'Paid') AS "PaidPurchases",
     (SELECT COUNT(*)::int FROM purchases WHERE "Status"::text = 'CheckedIn') AS "CheckedInPurchases",
     COALESCE(
-        (SELECT SUM("TotalCents")::bigint FROM purchases WHERE "Status"::text IN ('Paid','CheckedIn')),
+        (SELECT SUM("SubtotalCents")::bigint FROM purchases WHERE "Status"::text IN ('Paid','CheckedIn')),
         0
     ) AS "TotalRevenueCents",
     (SELECT COUNT(*)::int FROM users) AS "TotalUsers",

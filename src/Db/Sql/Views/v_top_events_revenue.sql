@@ -3,7 +3,7 @@ SELECT
     e."Id" AS "EventId",
     e."Title" AS "Title",
     COUNT(p.*)::int AS "PurchaseCount",
-    COALESCE(SUM(p."TotalCents")::bigint, 0) AS "RevenueCents"
+    COALESCE(SUM(p."SubtotalCents")::bigint, 0) AS "RevenueCents"
 FROM purchases p
 JOIN events e ON e."Id" = p."EventId"
 WHERE p."Status"::text IN ('Paid','CheckedIn')

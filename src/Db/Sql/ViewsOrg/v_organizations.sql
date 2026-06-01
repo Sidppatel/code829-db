@@ -25,7 +25,7 @@ LEFT JOIN LATERAL (
     WHERE bu."OrganizationId" = o."Id"
 ) ec ON true
 LEFT JOIN LATERAL (
-    SELECT SUM(p."TotalCents")::bigint AS total
+    SELECT SUM(p."SubtotalCents")::bigint AS total
     FROM purchases p
     JOIN events e ON e."Id" = p."EventId"
     JOIN business_users bu ON bu."Id" = e."BusinessUserId"
