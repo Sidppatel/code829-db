@@ -2,7 +2,7 @@ CREATE OR REPLACE VIEW v_admin_dashboard_stats AS
 SELECT
     (SELECT COUNT(*)::int FROM events) AS "TotalEvents",
     (SELECT COUNT(*)::int FROM events WHERE "Status"::text = 'Published') AS "PublishedEvents",
-    (SELECT COUNT(*)::int FROM purchases WHERE "Status"::text IN ('Paid','CheckedIn')) AS "TotalPurchases",
+    (SELECT COALESCE(SUM(COALESCE("SeatsReserved", 1)), 0)::int FROM purchases WHERE "Status"::text IN ('Paid','CheckedIn')) AS "TotalPurchases",
     (SELECT COUNT(*)::int FROM purchases WHERE "Status"::text = 'Paid') AS "PaidPurchases",
     (SELECT COUNT(*)::int FROM purchases WHERE "Status"::text = 'CheckedIn') AS "CheckedInPurchases",
     COALESCE(

@@ -80,7 +80,7 @@ BEGIN
             ELSE ts.total_price::bigint
         END)::bigint                                    AS "PotentialRevenueCents",
         COALESCE(e."MaxCapacity", ts.total_capacity)    AS "TotalCapacity",
-        (ps.paid_count + ps.checkin_count)              AS "SoldCount"
+        (ps.tickets_sold)                               AS "SoldCount"
     FROM events e
     JOIN venues v ON v."Id" = e."VenueId"
     LEFT JOIN addresses addr ON v."AddressId" = addr."Id"
@@ -92,7 +92,8 @@ BEGIN
             COUNT(*) FILTER (WHERE p."Status"::text = 'Pending')::int                                      AS pending_count,
             COUNT(*) FILTER (WHERE p."Status"::text = 'Cancelled')::int                                    AS cancelled_count,
             COUNT(*) FILTER (WHERE p."Status"::text = 'Refunded')::int                                     AS refunded_count,
-            COALESCE(SUM(p."SubtotalCents") FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn')), 0)::bigint AS revenue
+            COALESCE(SUM(p."SubtotalCents") FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn')), 0)::bigint AS revenue,
+            COALESCE(SUM(COALESCE(p."SeatsReserved", 1)) FILTER (WHERE p."Status"::text IN ('Paid','CheckedIn')), 0)::int AS tickets_sold
         FROM purchases p
         WHERE p."EventId" = e."Id"
     ) ps
