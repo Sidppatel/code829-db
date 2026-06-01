@@ -664,6 +664,39 @@ namespace db.Migrations
                     b.ToTable("event_performers", (string)null);
                 });
 
+            modelBuilder.Entity("Db.Entities.EventSponsor", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SponsorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("EventMeta")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("EventId", "SponsorId");
+
+                    b.HasIndex("SponsorId");
+
+                    b.HasIndex("EventId", "SortOrder");
+
+                    b.ToTable("event_sponsors", (string)null);
+                });
+
             modelBuilder.Entity("Db.Entities.EventTable", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1403,6 +1436,53 @@ namespace db.Migrations
 
                             t.HasCheckConstraint("CK_purchase_tickets_Status", "\"Status\" IN ('Unassigned','Invited','Claimed','CheckedIn')");
                         });
+                });
+
+            modelBuilder.Entity("Db.Entities.Sponsor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Meta")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("PrimaryImagePath")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("sponsors", (string)null);
                 });
 
             modelBuilder.Entity("Db.Entities.StripePayout", b =>
@@ -2732,6 +2812,10 @@ namespace db.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Sponsors")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -3333,6 +3417,45 @@ namespace db.Migrations
                     b.ToView("v_purchases_by_status", (string)null);
                 });
 
+            modelBuilder.Entity("Db.Entities.Views.SponsorView", b =>
+                {
+                    b.Property<Guid>("SponsorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EventCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Meta")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrimaryImagePath")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UpcomingEventCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("SponsorId");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("v_sponsors", (string)null);
+                });
+
             modelBuilder.Entity("Db.Entities.Views.StripeTransactionView", b =>
                 {
                     b.Property<Guid>("TransactionId")
@@ -3872,6 +3995,25 @@ namespace db.Migrations
                     b.Navigation("Event");
 
                     b.Navigation("Performer");
+                });
+
+            modelBuilder.Entity("Db.Entities.EventSponsor", b =>
+                {
+                    b.HasOne("Db.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Db.Entities.Sponsor", "Sponsor")
+                        .WithMany()
+                        .HasForeignKey("SponsorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("Sponsor");
                 });
 
             modelBuilder.Entity("Db.Entities.EventTable", b =>
