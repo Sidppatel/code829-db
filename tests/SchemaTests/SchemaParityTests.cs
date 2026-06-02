@@ -33,6 +33,21 @@ public class SchemaParityTests : IAsyncLifetime
             .Options;
 
         await using var ctx = new EventPlatformDbContext(opts);
+
+        // Create the authenticated role and auth schema/functions required by Supabase RLS policies
+        await ctx.Database.ExecuteSqlRawAsync(@"
+            CREATE SCHEMA IF NOT EXISTS auth;
+            CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT null::uuid';
+            
+            DO $$
+            BEGIN
+                IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'authenticated') THEN
+                    CREATE ROLE authenticated;
+                END IF;
+            END
+            $$;
+        ", ct);
+
         await ctx.Database.MigrateAsync(ct);
 
         var pending = await ctx.Database.GetPendingMigrationsAsync(ct);
