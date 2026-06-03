@@ -17,4 +17,5 @@ SELECT
     al."Ip"                                   AS "IpAddress"
 FROM audit_logs al
 LEFT JOIN business_users au ON au."Id" = al."ActorId"
-WHERE al."ActorType" = 'Admin';
+WHERE al."ActorType" = 'Admin'
+  AND al."EventType" != 'PageView';

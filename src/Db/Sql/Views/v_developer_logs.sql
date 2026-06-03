@@ -19,5 +19,5 @@ SELECT
     al."CorrelationId"::text                                       AS "CorrelationId",
     al."MetadataJson"::text                                        AS "MetadataJson"
 FROM audit_logs al
-WHERE al."ActorType" = 'Developer'
+WHERE (al."ActorType" = 'Developer' AND al."EventType" != 'PageView')
    OR (al."ActorType" = 'System' AND al."EventType" = 'Exception');
