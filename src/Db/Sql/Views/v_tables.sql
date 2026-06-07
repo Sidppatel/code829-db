@@ -2,6 +2,7 @@ CREATE OR REPLACE VIEW v_tables AS
 SELECT
     t."Id" AS "TableId", t."EventId", t."EventTableId",
     t."Label", t."GridRow", t."GridCol",
+    t."RowSpan", t."ColSpan",
     t."IsActive", t."SortOrder",
     t."Status"::text,
     t."LockedByUserId", t."LockExpiresAt",

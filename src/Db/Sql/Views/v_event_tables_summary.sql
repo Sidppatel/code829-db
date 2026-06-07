@@ -2,6 +2,8 @@ CREATE OR REPLACE VIEW v_event_tables_summary AS
 SELECT
     et."Id" AS "EventTableId", et."EventId", et."Label", et."Capacity",
     et."Shape"::text, et."Color", et."PriceCents", et."PlatformFeeCents",
+    COALESCE(et."RowSpan", 1)::int AS "DefaultRowSpan",
+    COALESCE(et."ColSpan", 1)::int AS "DefaultColSpan",
     et."IsActive",
     COALESCE(ts.total, 0)::int AS "TotalTables",
     COALESCE(ts.available, 0)::int AS "AvailableTables",
