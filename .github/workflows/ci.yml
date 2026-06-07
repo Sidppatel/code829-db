@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-db-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -28,3 +33,142 @@ jobs:
 
       - name: Run SchemaTests
         run: dotnet test tests/SchemaTests/SchemaTests.csproj --no-build -c Release
+
+  migrate:
+    needs: [build-and-test]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    outputs:
+      latest: ${{ steps.capture.outputs.latest }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+        with:
+          dotnet-version: '10.x'
+
+      - name: Run MigrationRunner against prod (session pooler)
+        env:
+          DB_HOST:     ${{ vars.DB_HOST }}
+          DB_PORT:     ${{ vars.DB_PORT_SESSION }}
+          DB_USER:     ${{ vars.DB_USER }}
+          DB_NAME:     ${{ vars.DB_NAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          PASS_ENC=$(python3 -c "import urllib.parse,os;print(urllib.parse.quote(os.environ['DB_PASSWORD'],safe=''))")
+          export MIGRATION_DATABASE_URL="postgresql://${DB_USER}:${PASS_ENC}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=require"
+          dotnet run --project src/MigrationRunner -c Release
+
+      - name: Capture latest migration ID from __EFMigrationsHistory
+        id: capture
+        env:
+          DB_HOST:     ${{ vars.DB_HOST }}
+          DB_PORT:     ${{ vars.DB_PORT_SESSION }}
+          DB_USER:     ${{ vars.DB_USER }}
+          DB_NAME:     ${{ vars.DB_NAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export PGPASSWORD="$DB_PASSWORD"
+          LATEST=$(psql "host=$DB_HOST port=$DB_PORT user=$DB_USER dbname=$DB_NAME sslmode=require" \
+            -tAc 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1' \
+            | tr -d '[:space:]')
+          if [ -z "$LATEST" ]; then
+            echo "::error::__EFMigrationsHistory is empty after migrate — aborting"
+            exit 1
+          fi
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "Latest migration: $LATEST"
+
+  bump-pin:
+    needs: migrate
+    if: needs.migrate.outputs.latest != ''
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout backend
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: Sidppatel/code829-backend
+          token: ${{ secrets.BACKEND_PR_TOKEN }}
+          ref: main
+          path: backend
+          fetch-depth: 0
+
+      - name: Update render.yaml
+        id: edit
+        working-directory: backend
+        env:
+          LATEST: ${{ needs.migrate.outputs.latest }}
+        run: |
+          set -euo pipefail
+          STATUS=$(python3 - <<'PYEOF'
+          import os, re, pathlib
+          path = pathlib.Path('render.yaml')
+          text = path.read_text()
+          latest = os.environ['LATEST']
+          pattern = re.compile(
+              r'(- key:\s*EXPECTED_MIGRATION_ID\s*\n\s*)(sync:\s*false|value:\s*\S+)'
+          )
+          new_text, n = pattern.subn(r'\g<1>value: ' + latest, text, count=1)
+          if n == 0:
+              print('NOT_FOUND', end='')
+          elif new_text == text:
+              print('NOOP', end='')
+          else:
+              path.write_text(new_text)
+              print('UPDATED', end='')
+          PYEOF
+          )
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          case "$STATUS" in
+            NOT_FOUND) echo "::error::EXPECTED_MIGRATION_ID block not found in render.yaml"; exit 1 ;;
+            NOOP)      echo "Pin already current — nothing to do." ;;
+            UPDATED)   echo "render.yaml pinned to $LATEST" ;;
+            *)         echo "::error::Unexpected python output: $STATUS"; exit 1 ;;
+          esac
+
+      - name: Commit + open PR
+        if: steps.edit.outputs.status == 'UPDATED'
+        working-directory: backend
+        env:
+          GH_TOKEN: ${{ secrets.BACKEND_PR_TOKEN }}
+          LATEST: ${{ needs.migrate.outputs.latest }}
+          RUN_URL: ${{ format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
+        run: |
+          set -euo pipefail
+          BRANCH="chore/bump-migration-pin-${LATEST}"
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add render.yaml
+          git commit -m "chore: bump EXPECTED_MIGRATION_ID to ${LATEST}"
+          git push -u --force-with-lease origin "$BRANCH"
+
+          EXISTING=$(gh pr list \
+            --repo Sidppatel/code829-backend \
+            --head "$BRANCH" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            echo "PR #${EXISTING} for $BRANCH already exists — push updated it."
+          else
+            gh pr create \
+              --repo Sidppatel/code829-backend \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore: bump EXPECTED_MIGRATION_ID to ${LATEST}" \
+              --body "Auto-generated by code829-db migrate.yml.
+
+          Schema version **${LATEST}** has been applied to Supabase prod. Merge this PR before the next Render deploy — backend boot fails fast if EXPECTED_MIGRATION_ID does not match the latest row in \`__EFMigrationsHistory\`.
+
+          Source workflow run: ${RUN_URL}"
+          fi
