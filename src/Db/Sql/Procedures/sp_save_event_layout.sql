@@ -36,12 +36,14 @@ BEGIN
                 "IsActive" = (v_table->>'IsActive')::bool,
                 "SortOrder" = (v_table->>'SortOrder')::int,
                 "EventTableId" = (v_table->>'EventTableId')::uuid,
+                "RowSpan" = COALESCE((v_table->>'RowSpan')::int, 1),
+                "ColSpan" = COALESCE((v_table->>'ColSpan')::int, 1),
                 "UpdatedAt" = now()
             WHERE "Id" = v_id;
         ELSE
             INSERT INTO tables ("Id", "EventId", "EventTableId", "Label",
                 "GridRow", "GridCol", "IsActive", "SortOrder", "Status",
-                "CreatedAt", "UpdatedAt")
+                "RowSpan", "ColSpan", "CreatedAt", "UpdatedAt")
             VALUES (
                 COALESCE(v_id, gen_random_uuid()), p_event_id,
                 (v_table->>'EventTableId')::uuid,
@@ -50,7 +52,10 @@ BEGIN
                 (v_table->>'GridCol')::int,
                 (v_table->>'IsActive')::bool,
                 (v_table->>'SortOrder')::int,
-                'Available', now(), now()
+                'Available',
+                COALESCE((v_table->>'RowSpan')::int, 1),
+                COALESCE((v_table->>'ColSpan')::int, 1),
+                now(), now()
             );
         END IF;
     END LOOP;
